@@ -24,12 +24,12 @@ Then start `dist/Keystereo.exe`. The app does not need administrator rights. Win
 
 ## How it works
 
-Windows reports low-level key events to the app. Keystereo passes every event on to Windows and generates a short PCM sound for each press. The left/right balance shifts gently according to the key position, so stereo speakers can make the typing feel wider. Setting stereo spread to zero keeps both channels centered for mono-like output.
+Windows reports low-level key events to the app. Keystereo passes every event on to Windows. It prepares short PCM sound samples once at startup, then queues each press directly to Windows audio through reusable buffers. The sound is about 30 ms long, and the hook does not wait for the interface or a WAV file to be generated. The left/right balance follows the key's QWERTY position. Setting stereo spread to zero keeps both channels centered. If all 32 audio buffers are busy, Keystereo skips that click instead of delaying keyboard input.
 
 ## Known limits
 
 - This is an early prototype. It has no tray mode, installer, startup option, or signed release yet.
-- Global keyboard hooks can be subject to endpoint security policies. Keystereo does not capture key-up text, clipboard contents, or typed characters for storage.
+- Global keyboard hooks can be subject to endpoint security policies. Keystereo does not save or transmit key values or clipboard contents.
 - Built-in laptop speakers vary; the stereo effect is strongest on headphones or speakers with noticeable channel separation.
 - macOS support is planned, not currently tested or shipped.
 
