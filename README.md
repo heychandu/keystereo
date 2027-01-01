@@ -5,7 +5,7 @@ Keystereo adds a small mechanical keyboard sound to ordinary laptop typing. It l
 ## Current build
 
 - Windows 10 and 11 desktop app
-- Tactile, linear, and soft sound profiles
+- Mechanical switch, gunshot pop, arcade blip, sci-fi laser, typewriter, and cartoon spring effects
 - Volume and stereo spread controls
 - Observes key presses without blocking them or saving the keys typed
 - No network connection and no external audio files
@@ -20,11 +20,11 @@ The source uses the C# compiler included with the .NET Framework on many Windows
 ./build.ps1
 ```
 
-Then start `dist/Keystereo.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
+Then start `dist/Keystereo-Effects.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
 
 ## How it works
 
-Windows reports low-level key events to the app. Keystereo passes every event on to Windows. It prepares short PCM sound samples once at startup, then queues each press directly to Windows audio through reusable buffers. The sound is about 30 ms long, and the hook does not wait for the interface or a WAV file to be generated. The left/right balance follows the key's QWERTY position. Setting stereo spread to zero keeps both channels centered. If all 32 audio buffers are busy, Keystereo skips that click instead of delaying keyboard input.
+Windows reports low-level key events to the app. Keystereo passes every event on to Windows. It prepares short PCM sound samples once at startup, then queues each press directly to Windows audio through reusable buffers. The left/right balance follows the key's QWERTY position. Setting stereo spread to zero keeps both channels centered. If all 32 audio buffers are busy, Keystereo skips that effect instead of delaying keyboard input. The presets are original synthesized takes on familiar effect types, not copied recordings.
 
 ## Known limits
 
