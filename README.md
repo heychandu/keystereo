@@ -20,11 +20,11 @@ The source uses the C# compiler included with the .NET Framework on many Windows
 ./build.ps1
 ```
 
-Then start `dist/Keystereo-Position.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
+Then start `dist/Keystereo-KeyNumbers.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
 
 ## How it works
 
-Windows reports low-level key events to the app, including each key's physical scan code. Keystereo passes every event on to Windows and pans sound by the key's keyboard position: left-side keys go left, middle keys stay near center, and right-side keys go right. It prepares short PCM samples once at startup and queues each press through reusable audio buffers. Stereo spread is full by default; setting it to zero centers the sound. Each effect is capped at 50 ms, with only three buffers allowed in flight, so playback cannot build a long backlog. The presets are original synthesized takes on familiar effect types, not copied recordings.
+Windows reports low-level key events to the app, including each key's numeric physical scan-code ID. Keystereo maps those numeric IDs to numeric keyboard columns and pans by position: left-side keys go left, middle keys stay near center, and right-side keys go right. The mapping does not use the character printed on or produced by a key. It prepares short PCM samples once at startup and queues each press through reusable audio buffers. Stereo spread is full by default; setting it to zero centers the sound. Each effect is capped at 50 ms, with only three buffers allowed in flight, so playback cannot build a long backlog. The presets are original synthesized takes on familiar effect types, not copied recordings.
 
 ## Known limits
 
