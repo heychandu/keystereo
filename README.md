@@ -20,7 +20,7 @@ The source uses the C# compiler included with the .NET Framework on many Windows
 ./build.ps1
 ```
 
-Then start `dist/Keystereo-Keypad.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
+Then start `dist/Keystereo.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
 
 ## How it works
 
