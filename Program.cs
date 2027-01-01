@@ -183,7 +183,7 @@ namespace KeyStereo
         private readonly List<Voice> voices = new List<Voice>();
         private readonly Dictionary<IntPtr, Voice> byHeader = new Dictionary<IntPtr, Voice>();
         private readonly WaveOutProc callback;
-        private readonly double[][] samples = new double[18][];
+        private readonly double[][] samples = new double[6][];
         private IntPtr output;
         private bool disposed;
 
@@ -224,8 +224,7 @@ namespace KeyStereo
                 double pan = KeyboardPan(scanCode, extended) * spread;
                 double left = volume * 0.58 * Math.Sqrt((1.0 - pan) * 0.5);
                 double right = volume * 0.58 * Math.Sqrt((1.0 + pan) * 0.5);
-                int variant = (key & 0x7fffffff) % 3;
-                double[] source = samples[Math.Max(0, Math.Min(5, profile)) * 3 + variant];
+                double[] source = samples[Math.Max(0, Math.Min(5, profile))];
                 for (int i = 0, frame = 0; i < Frames; i++, frame += 2)
                 {
                     double sample = source[i];
@@ -241,14 +240,10 @@ namespace KeyStereo
 
         private void BuildSamples()
         {
-            double[] pitchScale = { 0.98, 1.00, 1.025 };
             for (int p = 0; p < 6; p++)
-            for (int variant = 0; variant < 3; variant++)
             {
-                int index = p * 3 + variant;
-                samples[index] = new double[Frames];
-                uint random = (uint)(0x9e3779b9u ^ (uint)(p * 7919 + variant * 313 + 31));
-                double scale = pitchScale[variant];
+                samples[p] = new double[Frames];
+                uint random = (uint)(0x9e3779b9u ^ (uint)(p * 7919 + 31));
                 for (int i = 0; i < Frames; i++)
                 {
                     double t = (double)i / SampleRate;
@@ -259,33 +254,33 @@ namespace KeyStereo
                     {
                         case 0: // dry mechanical switch and spring return
                             noise = rawNoise * Math.Exp(-t * 2100) * 0.52;
-                            body = Math.Sin(2 * Math.PI * 710 * scale * t) * Math.Exp(-t * 72) * 0.38;
-                            body += Math.Sin(2 * Math.PI * 1380 * scale * t) * Math.Exp(-t * 105) * 0.12;
+                            body = Math.Sin(2 * Math.PI * 710 * t) * Math.Exp(-t * 72) * 0.38;
+                            body += Math.Sin(2 * Math.PI * 1380 * t) * Math.Exp(-t * 105) * 0.12;
                             break;
                         case 1: // original sharp pop with a compact low thump
                             noise = rawNoise * Math.Exp(-t * 72) * 0.92;
-                            body = Math.Sin(2 * Math.PI * 112 * scale * t) * Math.Exp(-t * 38) * 0.64;
-                            body += Math.Sin(2 * Math.PI * 930 * scale * t) * Math.Exp(-t * 90) * 0.18;
+                            body = Math.Sin(2 * Math.PI * 112 * t) * Math.Exp(-t * 38) * 0.64;
+                            body += Math.Sin(2 * Math.PI * 930 * t) * Math.Exp(-t * 90) * 0.18;
                             break;
                         case 2: // bright retro arcade pickup chirp
                             noise = rawNoise * Math.Exp(-t * 1350) * 0.12;
-                            body = Math.Sin(2 * Math.PI * (780 * t + 4200 * t * t) * scale) * Math.Exp(-t * 30) * 0.62;
+                            body = Math.Sin(2 * Math.PI * (780 * t + 4200 * t * t)) * Math.Exp(-t * 30) * 0.62;
                             break;
                         case 3: // descending electronic laser zap
                             noise = rawNoise * Math.Exp(-t * 700) * 0.18;
-                            body = Math.Sin(2 * Math.PI * (1750 * t - 7900 * t * t) * scale) * Math.Exp(-t * 21) * 0.70;
+                            body = Math.Sin(2 * Math.PI * (1750 * t - 7900 * t * t)) * Math.Exp(-t * 21) * 0.70;
                             break;
                         case 4: // typewriter strike with a small carriage bell
                             noise = rawNoise * Math.Exp(-t * 920) * 0.44;
-                            body = Math.Sin(2 * Math.PI * 1520 * scale * t) * Math.Exp(-t * 34) * 0.28;
-                            if (t > 0.024) body += Math.Sin(2 * Math.PI * 2130 * scale * (t - 0.024)) * Math.Exp(-(t - 0.024) * 28) * 0.22;
+                            body = Math.Sin(2 * Math.PI * 1520 * t) * Math.Exp(-t * 34) * 0.28;
+                            if (t > 0.024) body += Math.Sin(2 * Math.PI * 2130 * (t - 0.024)) * Math.Exp(-(t - 0.024) * 28) * 0.22;
                             break;
                         default: // springy cartoon boing
                             noise = rawNoise * Math.Exp(-t * 1450) * 0.10;
-                            body = Math.Sin(2 * Math.PI * (560 * t - 1850 * t * t) * scale) * Math.Exp(-t * 15) * 0.72;
+                            body = Math.Sin(2 * Math.PI * (560 * t - 1850 * t * t)) * Math.Exp(-t * 15) * 0.72;
                             break;
                     }
-                    samples[index][i] = Math.Max(-0.98, Math.Min(0.98, noise + body));
+                    samples[p][i] = Math.Max(-0.98, Math.Min(0.98, noise + body));
                 }
             }
         }
@@ -320,7 +315,7 @@ namespace KeyStereo
                 else if (scanCode >= 0x3b && scanCode <= 0x44) x = 0.5 + (scanCode - 0x3b) * 1.0;
                 else if (scanCode == 0x57) x = 10.5;
                 else if (scanCode == 0x58) x = 11.5;
-                else if (scanCode == 0x45 || (scanCode >= 0x47 && scanCode <= 0x53)) x = 12.0;
+                else if (scanCode == 0x37 || scanCode == 0x45 || (scanCode >= 0x47 && scanCode <= 0x53)) x = 12.0;
             }
             return Math.Max(-1.0, Math.Min(1.0, (x - 6.0) / 6.0));
         }
