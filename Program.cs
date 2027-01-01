@@ -166,8 +166,8 @@ namespace KeyStereo
     internal sealed class SoundEngine
     {
         private const int SampleRate = 44100;
-        private const int Frames = 4410;
-        private const int SlotCount = 32;
+        private const int Frames = 2205;
+        private const int SlotCount = 3;
         private const uint WaveMapper = 0xffffffff;
         private const uint CallbackFunction = 0x00030000;
         private const uint WaveMessageDone = 0x03bd;
