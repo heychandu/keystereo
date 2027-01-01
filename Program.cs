@@ -172,6 +172,13 @@ namespace KeyStereo
         private const uint WaveMapper = 0xffffffff;
         private const uint CallbackFunction = 0x00030000;
         private const uint WaveMessageDone = 0x03bd;
+        private static readonly int[][] PhysicalKeyRows =
+        {
+            new int[] { 0x29, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d },
+            new int[] { 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x2b },
+            new int[] { 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28 },
+            new int[] { 0x56, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35 }
+        };
         private readonly object gate = new object();
         private readonly List<Voice> voices = new List<Voice>();
         private readonly Dictionary<IntPtr, Voice> byHeader = new Dictionary<IntPtr, Voice>();
@@ -283,49 +290,39 @@ namespace KeyStereo
             }
         }
 
-        // Standard PC scan codes describe physical key locations independent of key press order.
-        // x=0 is the far left of a laptop keyboard and x=11 is the far right.
+        // Numeric physical scan-code IDs map to numeric keyboard columns; no character labels are used.
         private static double KeyboardPan(int scanCode, bool extended)
         {
-            double x;
+            double x = 6.0;
             if (extended)
             {
                 switch (scanCode)
                 {
-                    case 0x1c: x = 11.2; break; // keypad Enter
-                    case 0x1d: case 0x38: x = 11.1; break; // right Ctrl / Alt
-                    case 0x47: case 0x49: case 0x4f: case 0x51: case 0x52: case 0x53: x = 11.0; break; // navigation cluster
-                    case 0x48: case 0x4b: case 0x4d: case 0x50: x = 11.0; break; // arrows
-                    default: x = 10.8; break;
+                    case 0x1c: case 0x1d: case 0x38: case 0x47: case 0x48: case 0x49: case 0x4b: case 0x4d: case 0x4f: case 0x50: case 0x51: case 0x52: case 0x53: x = 12.0; break;
+                    case 0x5b: x = 1.5; break; case 0x5c: case 0x5d: x = 10.5; break;
+                    default: x = 11.5; break;
                 }
             }
             else
             {
-                switch (scanCode)
+                for (int row = 0; row < PhysicalKeyRows.Length; row++)
                 {
-                    case 0x29: x = 0.0; break; // grave
-                    case 0x02: x = 0.5; break; case 0x03: x = 1.5; break; case 0x04: x = 2.5; break; case 0x05: x = 3.5; break; case 0x06: x = 4.5; break;
-                    case 0x07: x = 5.5; break; case 0x08: x = 6.5; break; case 0x09: x = 7.5; break; case 0x0a: x = 8.5; break; case 0x0b: x = 9.5; break;
-                    case 0x0c: x = 10.5; break; case 0x0d: x = 11.0; break; // number row
-                    case 0x10: x = 0.5; break; case 0x11: x = 1.5; break; case 0x12: x = 2.5; break; case 0x13: x = 3.5; break; case 0x14: x = 4.5; break;
-                    case 0x15: x = 5.5; break; case 0x16: x = 6.5; break; case 0x17: x = 7.5; break; case 0x18: x = 8.5; break; case 0x19: x = 9.5; break;
-                    case 0x1a: x = 10.5; break; case 0x1b: x = 11.0; break; case 0x2b: x = 11.5; break; // QWERTY row
-                    case 0x1e: x = 0.8; break; case 0x1f: x = 1.8; break; case 0x20: x = 2.8; break; case 0x21: x = 3.8; break; case 0x22: x = 4.8; break;
-                    case 0x23: x = 5.8; break; case 0x24: x = 6.8; break; case 0x25: x = 7.8; break; case 0x26: x = 8.8; break; case 0x27: x = 9.8; break; case 0x28: x = 10.8; break;
-                    case 0x2a: x = 0.0; break; case 0x36: x = 11.0; break; // left / right Shift
-                    case 0x2c: x = 1.5; break; case 0x2d: x = 2.5; break; case 0x2e: x = 3.5; break; case 0x2f: x = 4.5; break;
-                    case 0x30: x = 5.5; break; case 0x31: x = 6.5; break; case 0x32: x = 7.5; break; case 0x33: x = 8.5; break; case 0x34: x = 9.5; break; case 0x35: x = 10.5; break; case 0x56: x = 0.5; break;
-                    case 0x0e: x = 10.8; break; case 0x0f: case 0x3a: x = 0.0; break; case 0x1c: x = 10.5; break;
-                    case 0x1d: case 0x38: x = 0.0; break; // left Ctrl / Alt
-                    case 0x39: x = 5.5; break; // Space
-                    case 0x45: case 0x47: case 0x48: case 0x49: case 0x4a: case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f: case 0x50: case 0x51: case 0x52: case 0x53: x = 11.0; break; // numeric keypad
-                    case 0x3b: x = 0.5; break; case 0x3c: x = 1.5; break; case 0x3d: x = 2.5; break; case 0x3e: x = 3.5; break;
-                    case 0x3f: x = 4.5; break; case 0x40: x = 5.5; break; case 0x41: x = 6.5; break; case 0x42: x = 7.5; break;
-                    case 0x43: x = 8.5; break; case 0x44: x = 9.5; break; case 0x57: x = 10.5; break; case 0x58: x = 11.0; break;
-                    default: x = 5.5; break;
+                    int index = Array.IndexOf(PhysicalKeyRows[row], scanCode);
+                    if (index >= 0)
+                    {
+                        x = row == 0 ? index - 0.25 : row == 1 ? index + 0.25 : row == 2 ? index + 1.0 : index + 1.0;
+                        break;
+                    }
                 }
+                if (scanCode == 0x39) x = 6.0;
+                else if (scanCode == 0x0f || scanCode == 0x3a || scanCode == 0x1d || scanCode == 0x38 || scanCode == 0x2a) x = 0.0;
+                else if (scanCode == 0x0e || scanCode == 0x1c || scanCode == 0x36) x = 11.5;
+                else if (scanCode >= 0x3b && scanCode <= 0x44) x = 0.5 + (scanCode - 0x3b) * 1.0;
+                else if (scanCode == 0x57) x = 10.5;
+                else if (scanCode == 0x58) x = 11.5;
+                else if (scanCode == 0x45 || (scanCode >= 0x47 && scanCode <= 0x53)) x = 12.0;
             }
-            return Math.Max(-1.0, Math.Min(1.0, (x - 5.5) / 5.5));
+            return Math.Max(-1.0, Math.Min(1.0, (x - 6.0) / 6.0));
         }
 
         private void OnWaveOut(IntPtr device, uint message, IntPtr instance, IntPtr param1, IntPtr param2)
