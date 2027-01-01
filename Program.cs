@@ -97,10 +97,10 @@ namespace KeyStereo
             Controls.Add(new Label { Text = text, Location = new Point(31, y), AutoSize = true, ForeColor = Color.FromArgb(157, 168, 184), Font = new Font("Segoe UI Semibold", 8.5F) });
         }
 
-        private void OnKeyPressed(int key)
+        private void OnKeyPressed(int key, int scanCode, bool extended)
         {
             if (soundEnabled && volumePercent > 0 && sound != null)
-                sound.Play(key, profileIndex, volumePercent / 100.0, stereoPercent / 100.0);
+                sound.Play(key, scanCode, extended, profileIndex, volumePercent / 100.0, stereoPercent / 100.0);
         }
 
         private void UpdateStatus()
@@ -121,7 +121,7 @@ namespace KeyStereo
         private readonly HookProc callback;
         private readonly HashSet<int> held = new HashSet<int>();
         private IntPtr hook;
-        public event Action<int> KeyPressed;
+        public event Action<int, int, bool> KeyPressed;
 
         public KeyboardMonitor() { callback = HookCallback; }
         public void Start()
@@ -137,15 +137,16 @@ namespace KeyStereo
                 int msg = message.ToInt32();
                 var key = (KeyboardData)Marshal.PtrToStructure(data, typeof(KeyboardData));
                 int vk = unchecked((int)key.VirtualKey);
+                int physicalId = (vk << 10) | (unchecked((int)key.ScanCode) << 1) | ((key.Flags & 0x01) != 0 ? 1 : 0);
                 if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
                 {
-                    if (held.Add(vk) && vk != 0x10 && vk != 0x11 && vk != 0x12 && vk != 0x5B && vk != 0x5C)
+                    if (held.Add(physicalId))
                     {
                         var handler = KeyPressed;
-                        if (handler != null) handler(vk);
+                        if (handler != null) handler(vk, unchecked((int)key.ScanCode), (key.Flags & 0x01) != 0);
                     }
                 }
-                else if (msg == WM_KEYUP || msg == WM_SYSKEYUP) held.Remove(vk);
+                else if (msg == WM_KEYUP || msg == WM_SYSKEYUP) held.Remove(physicalId);
             }
             return CallNextHookEx(hook, code, message, data);
         }
@@ -178,7 +179,6 @@ namespace KeyStereo
         private readonly double[][] samples = new double[18][];
         private IntPtr output;
         private bool disposed;
-        private int panStep;
 
         public SoundEngine()
         {
@@ -203,7 +203,7 @@ namespace KeyStereo
             catch { Dispose(); throw; }
         }
 
-        public void Play(int key, int profile, double volume, double spread)
+        public void Play(int key, int scanCode, bool extended, int profile, double volume, double spread)
         {
             lock (gate)
             {
@@ -214,7 +214,7 @@ namespace KeyStereo
                     if (!voices[i].Busy) { voice = voices[i]; break; }
                 }
                 if (voice == null) return;
-                double pan = ((System.Threading.Interlocked.Increment(ref panStep) & 1) == 0 ? -1.0 : 1.0) * spread;
+                double pan = KeyboardPan(scanCode, extended) * spread;
                 double left = volume * 0.58 * Math.Sqrt((1.0 - pan) * 0.5);
                 double right = volume * 0.58 * Math.Sqrt((1.0 + pan) * 0.5);
                 int variant = (key & 0x7fffffff) % 3;
@@ -281,6 +281,51 @@ namespace KeyStereo
                     samples[index][i] = Math.Max(-0.98, Math.Min(0.98, noise + body));
                 }
             }
+        }
+
+        // Standard PC scan codes describe physical key locations independent of key press order.
+        // x=0 is the far left of a laptop keyboard and x=11 is the far right.
+        private static double KeyboardPan(int scanCode, bool extended)
+        {
+            double x;
+            if (extended)
+            {
+                switch (scanCode)
+                {
+                    case 0x1c: x = 11.2; break; // keypad Enter
+                    case 0x1d: case 0x38: x = 11.1; break; // right Ctrl / Alt
+                    case 0x47: case 0x49: case 0x4f: case 0x51: case 0x52: case 0x53: x = 11.0; break; // navigation cluster
+                    case 0x48: case 0x4b: case 0x4d: case 0x50: x = 11.0; break; // arrows
+                    default: x = 10.8; break;
+                }
+            }
+            else
+            {
+                switch (scanCode)
+                {
+                    case 0x29: x = 0.0; break; // grave
+                    case 0x02: x = 0.5; break; case 0x03: x = 1.5; break; case 0x04: x = 2.5; break; case 0x05: x = 3.5; break; case 0x06: x = 4.5; break;
+                    case 0x07: x = 5.5; break; case 0x08: x = 6.5; break; case 0x09: x = 7.5; break; case 0x0a: x = 8.5; break; case 0x0b: x = 9.5; break;
+                    case 0x0c: x = 10.5; break; case 0x0d: x = 11.0; break; // number row
+                    case 0x10: x = 0.5; break; case 0x11: x = 1.5; break; case 0x12: x = 2.5; break; case 0x13: x = 3.5; break; case 0x14: x = 4.5; break;
+                    case 0x15: x = 5.5; break; case 0x16: x = 6.5; break; case 0x17: x = 7.5; break; case 0x18: x = 8.5; break; case 0x19: x = 9.5; break;
+                    case 0x1a: x = 10.5; break; case 0x1b: x = 11.0; break; case 0x2b: x = 11.5; break; // QWERTY row
+                    case 0x1e: x = 0.8; break; case 0x1f: x = 1.8; break; case 0x20: x = 2.8; break; case 0x21: x = 3.8; break; case 0x22: x = 4.8; break;
+                    case 0x23: x = 5.8; break; case 0x24: x = 6.8; break; case 0x25: x = 7.8; break; case 0x26: x = 8.8; break; case 0x27: x = 9.8; break; case 0x28: x = 10.8; break;
+                    case 0x2a: x = 0.0; break; case 0x36: x = 11.0; break; // left / right Shift
+                    case 0x2c: x = 1.5; break; case 0x2d: x = 2.5; break; case 0x2e: x = 3.5; break; case 0x2f: x = 4.5; break;
+                    case 0x30: x = 5.5; break; case 0x31: x = 6.5; break; case 0x32: x = 7.5; break; case 0x33: x = 8.5; break; case 0x34: x = 9.5; break; case 0x35: x = 10.5; break; case 0x56: x = 0.5; break;
+                    case 0x0e: x = 10.8; break; case 0x0f: case 0x3a: x = 0.0; break; case 0x1c: x = 10.5; break;
+                    case 0x1d: case 0x38: x = 0.0; break; // left Ctrl / Alt
+                    case 0x39: x = 5.5; break; // Space
+                    case 0x45: case 0x47: case 0x48: case 0x49: case 0x4a: case 0x4b: case 0x4c: case 0x4d: case 0x4e: case 0x4f: case 0x50: case 0x51: case 0x52: case 0x53: x = 11.0; break; // numeric keypad
+                    case 0x3b: x = 0.5; break; case 0x3c: x = 1.5; break; case 0x3d: x = 2.5; break; case 0x3e: x = 3.5; break;
+                    case 0x3f: x = 4.5; break; case 0x40: x = 5.5; break; case 0x41: x = 6.5; break; case 0x42: x = 7.5; break;
+                    case 0x43: x = 8.5; break; case 0x44: x = 9.5; break; case 0x57: x = 10.5; break; case 0x58: x = 11.0; break;
+                    default: x = 5.5; break;
+                }
+            }
+            return Math.Max(-1.0, Math.Min(1.0, (x - 5.5) / 5.5));
         }
 
         private void OnWaveOut(IntPtr device, uint message, IntPtr instance, IntPtr param1, IntPtr param2)
