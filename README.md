@@ -20,11 +20,11 @@ The source uses the C# compiler included with the .NET Framework on many Windows
 ./build.ps1
 ```
 
-Then start `dist/Keystereo-Effects.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
+Then start `dist/Keystereo-Quick.exe`. The app does not need administrator rights. Windows security software may show a notice because the app listens for global keyboard events; Keystereo only makes sounds and does not record or transmit key values.
 
 ## How it works
 
-Windows reports low-level key events to the app. Keystereo passes every event on to Windows. It prepares short PCM sound samples once at startup, then queues each press directly to Windows audio through reusable buffers. The left/right balance follows the key's QWERTY position. Setting stereo spread to zero keeps both channels centered. If all 32 audio buffers are busy, Keystereo skips that effect instead of delaying keyboard input. The presets are original synthesized takes on familiar effect types, not copied recordings.
+Windows reports low-level key events to the app. Keystereo passes every event on to Windows. It prepares short PCM sound samples once at startup, then queues each press directly to Windows audio through reusable buffers. The left/right balance follows the key's QWERTY position. Setting stereo spread to zero keeps both channels centered. Each effect is capped at 50 ms, with only three buffers allowed in flight, so playback cannot build a long backlog; if typing outruns audio, Keystereo skips excess effects instead of delaying keyboard input. The presets are original synthesized takes on familiar effect types, not copied recordings.
 
 ## Known limits
 
