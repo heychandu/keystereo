@@ -29,7 +29,7 @@ namespace KeyStereo
         private readonly Label status;
         private SoundEngine sound;
         private volatile bool soundEnabled = true;
-        private volatile int profileIndex = 0, volumePercent = 42, stereoPercent = 48;
+        private volatile int profileIndex = 0, volumePercent = 42, stereoPercent = 100;
 
         public MainForm()
         {
@@ -64,7 +64,7 @@ namespace KeyStereo
             volume.ValueChanged += (s, e) => volumePercent = volume.Value;
             Controls.Add(volume);
             AddCaption("STEREO SPREAD", 310);
-            stereo = CreateSlider(333, 0, 100, 48);
+            stereo = CreateSlider(333, 0, 100, 100);
             stereo.ValueChanged += (s, e) => stereoPercent = stereo.Value;
             Controls.Add(stereo);
 
@@ -178,6 +178,7 @@ namespace KeyStereo
         private readonly double[][] samples = new double[18][];
         private IntPtr output;
         private bool disposed;
+        private int panStep;
 
         public SoundEngine()
         {
@@ -213,7 +214,7 @@ namespace KeyStereo
                     if (!voices[i].Busy) { voice = voices[i]; break; }
                 }
                 if (voice == null) return;
-                double pan = KeyboardPan(key) * spread;
+                double pan = ((System.Threading.Interlocked.Increment(ref panStep) & 1) == 0 ? -1.0 : 1.0) * spread;
                 double left = volume * 0.58 * Math.Sqrt((1.0 - pan) * 0.5);
                 double right = volume * 0.58 * Math.Sqrt((1.0 + pan) * 0.5);
                 int variant = (key & 0x7fffffff) % 3;
@@ -280,23 +281,6 @@ namespace KeyStereo
                     samples[index][i] = Math.Max(-0.98, Math.Min(0.98, noise + body));
                 }
             }
-        }
-
-        private static double KeyboardPan(int key)
-        {
-            double x;
-            switch (key)
-            {
-                case 0x51: x = 0.3; break; case 0x57: x = 1.3; break; case 0x45: x = 2.3; break; case 0x52: x = 3.3; break; case 0x54: x = 4.3; break;
-                case 0x59: x = 5.3; break; case 0x55: x = 6.3; break; case 0x49: x = 7.3; break; case 0x4f: x = 8.3; break; case 0x50: x = 9.3; break;
-                case 0x41: x = 0.8; break; case 0x53: x = 1.8; break; case 0x44: x = 2.8; break; case 0x46: x = 3.8; break; case 0x47: x = 4.8; break;
-                case 0x48: x = 5.8; break; case 0x4a: x = 6.8; break; case 0x4b: x = 7.8; break; case 0x4c: x = 8.8; break;
-                case 0x5a: x = 1.5; break; case 0x58: x = 2.5; break; case 0x43: x = 3.5; break; case 0x56: x = 4.5; break;
-                case 0x42: x = 5.5; break; case 0x4e: x = 6.5; break; case 0x4d: x = 7.5; break;
-                case 0x30: x = 9.3; break; case 0x20: case 0x0d: case 0x08: x = 4.8; break;
-                default: x = key >= 0x31 && key <= 0x39 ? key - 0x31 + 0.3 : 4.8; break;
-            }
-            return Math.Max(-1.0, Math.Min(1.0, (x / 9.6) * 2.0 - 1.0));
         }
 
         private void OnWaveOut(IntPtr device, uint message, IntPtr instance, IntPtr param1, IntPtr param2)
